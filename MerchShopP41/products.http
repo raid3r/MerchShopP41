@@ -1,0 +1,17 @@
+@host = https://localhost:7263
+
+
+###GET /api/products — список ProductDto (Id, Name, Price), лише товари з IsAvailable = true
+GET {{host}}/api/products
+
+
+###GET Exists and Available
+GET {{host}}/api/products/1
+
+
+###GET Not exists
+GET {{host}}/api/products/6
+
+
+###GET Not available
+GET {{host}}/api/products/4

@@ -1,0 +1,106 @@
+using Microsoft.EntityFrameworkCore;
+using MerchShopP41.Models;
+using FluentValidation;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Додати сервіс для роботи з базою даних
+builder.Services.AddDbContext<MerchApiDb>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Сервіс дял роботи з контролерами
+builder.Services.AddControllers();
+
+// Додати AutoMapper
+builder.Services.AddAutoMapper(o => { }, typeof(Program));
+
+// Додати FluentValidation
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+var app = builder.Build();
+
+// Додати контролери (роутинг)
+app.MapControllers();
+app.UseDefaultFiles(); // Дозволяє обслуговувати index.html за замовчуванням
+app.UseStaticFiles(); // Дозволяє обслуговувати статичні файли з wwwroot
+
+
+app.Run();
+
+
+/*
+
+Завдання: «Мерч-крамниця»
+
+Робимо Web API для маленького інтернет-магазину мерчу: футболки, худі, наліпки, килимки для миші.
+
+Бекенд пишемо РУКАМИ, без ШІ. Фронтенд на чистому JS можна згенерувати через ШІ.
+
+
++Microsoft.EntityFrameworkCore.Sqlite
++Microsoft.EntityFrameworkCore.Design
++Microsoft.EntityFrameworkCore.Tools
++AutoMapper
++FluentValidation
++FluentValidation.DependencyInjectionExtensions
+
+Через контролери, через DI, через EF Core, через FluentValidation, через AutoMapper.
+
+Частина 1 — Каталог
+
+GET /api/products — список ProductDto (Id, Name, Price), лише товари з IsAvailable = true
+GET /api/products/{id} — один товар або 404 (немає або не активний)
+
+Промт для генерації фронтенду (JS + HTML + CSS) для цих двох ендпоінтів:
+
+тут
+C:\Users\kvvkv\source\repos\MerchShopP41\MerchShopP41\wwwroot\index.html
+
+зроби щось схоже на магазин мерча, продукти з бекенжду, чистий об'єктний JS, без фреймворків, 
+дизайн як у магазина 
+«Мерч-крамниця»
+Робимо Web API для маленького інтернет-магазину мерчу: футболки, худі, наліпки, килимки для миші.
+
+---
+
+abstract class OrderStatus
+{
+    public const string Cart = "Cart";
+    public const string Placed = "Placed";
+}
+
+
+Моделі (EF Core)
+
+Product: Id, Name, Price, IsAvailable
+Order: Id, Status (Cart / Placed), CreatedAt, PlacedAt (може бути null), List<OrderItem> Items
+OrderItem: Id, OrderId, ProductId, Quantity, UnitPrice (ціна, зафіксована в момент додавання)
+
+Кошик — це просто замовлення зі статусом Cart.
+Додайте 5–6 товарів через seed-дані.
+
+
+Частина 2 — Кошик
+
+POST /api/orders — створює порожній кошик, повертає 201 і його id
+GET /api/orders/{id} — перегляд кошика (OrderDto): позиції з назвою, кількістю, ціною та сумою рядка + загальна сума
+POST /api/orders/{id}/items — тіло { "productId": 3, "quantity": 2 }. Якщо товар уже є в кошику, збільшити кількість
+DELETE /api/orders/{id}/items/{productId} — прибрати позицію з кошика
+
++OrderDto
++OrderItemDto
++OrderMapping
++AddOrderItemDto
++OrderValidator
+
+
+Рівень 3 — Оформлення
+
+POST /api/orders/{id}/checkout — статус стає Placed, записується PlacedAt
+Порожній кошик оформити не можна: 400
+Після оформлення будь-яке додавання чи видалення повертає 409 Conflict із зрозумілим повідомленням
+
+Додати можливість не тільки додавати кількість а й зменшувати
+
+
+*/

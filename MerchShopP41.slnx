@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="MerchShopP41.Tests/MerchShopP41.Tests.csproj" Id="8919fe33-b0ee-49c1-a131-d05b5e42702f" />
+  <Project Path="MerchShopP41/MerchShopP41.csproj" />
+</Solution>
