@@ -1,0 +1,54 @@
+﻿using MerchShopP41.Models;
+using MerchShopP41.Models.DTO;
+using MerchShopP41.Models.Validation;
+using Microsoft.EntityFrameworkCore;
+
+namespace MerchShopP41.Services;
+
+public class OrderService(MerchApiDb dbContext) : IOrderService
+{
+    public async Task<Order?> GetOrderByIdAsync(int id)
+    {
+        return await dbContext.Orders
+            .Include(o => o.Items)
+            .ThenInclude(oi => oi.Product)
+            .FirstOrDefaultAsync(o => o.Id == id);
+    }
+
+    
+
+    public async Task AddOrderItem(int orderId, int productId, int quantity)
+    {
+        var order = await GetOrderByIdAsync(orderId);
+        if (order == null)
+        {
+            throw new ArgumentNullException("Order not found.");
+        }
+        if (order.Status == OrderStatus.Placed)
+        {
+            throw new InvalidOperationException("Cannot modify a placed order");
+        }
+        
+        var existingOrderItem = order.Items.FirstOrDefault(oi => oi.ProductId == productId);
+        if (existingOrderItem != null)
+        {
+            existingOrderItem.Quantity += quantity;
+        }
+        else
+        {
+            var product = await dbContext.Products.FindAsync(productId);
+
+            var newOrderItem = new OrderItem
+            {
+                OrderId = order.Id,
+                ProductId = product!.Id,
+                Quantity = quantity,
+                UnitPrice = product.Price
+            };
+            order.Items.Add(newOrderItem);
+        }
+        await dbContext.SaveChangesAsync();
+        return;
+    }
+
+}

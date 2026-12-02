@@ -38,3 +38,9 @@ public class ProductsController(IMapper mapper,IProductService productService): 
         return Ok(productDto);
     }
 }
+
+/*
+ * Розробити тест для метода контроллера  ProductsController GetProducts
+ * 
+ * Розробити тести для усіх методів OrdersController
+ */ 
