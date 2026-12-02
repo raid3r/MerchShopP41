@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MerchShopP41.Models;
+using MerchShopP41.Services;    
 using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +17,10 @@ builder.Services.AddAutoMapper(o => { }, typeof(Program));
 
 // Додати FluentValidation
 builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+
+// Додати сервіси
+builder.Services.AddScoped<IProductService, ProductService>();
 
 var app = builder.Build();
 

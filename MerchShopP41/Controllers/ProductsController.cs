@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using MerchShopP41.Models;
 using MerchShopP41.Models.DTO;
+using MerchShopP41.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,16 +9,13 @@ namespace MerchShopP41.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ProductsController(IMapper mapper, MerchApiDb dbContext): ControllerBase
+public class ProductsController(IMapper mapper,IProductService productService): ControllerBase
 {
     // GET /api/products — список ProductDto (Id, Name, Price), лише товари з IsAvailable = true
     [HttpGet]
     public async Task<ActionResult<List<ProductDto>>> GetProducts()
     {
-        var products = await dbContext.Products
-            .Where(p => p.IsAvailable)
-            .AsNoTracking() // Використовуємо AsNoTracking для оптимізації запиту, оскільки ми не будемо змінювати ці об'єкти
-            .ToListAsync();
+        var products = await productService.GetProductsAsync();
 
         var productDtos = mapper.Map<List<ProductDto>>(products);
         return Ok(productDtos);
@@ -29,13 +27,11 @@ public class ProductsController(IMapper mapper, MerchApiDb dbContext): Controlle
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ProductDto>> GetProduct(int id)
     {
-        var product = await dbContext.Products
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == id && p.IsAvailable);
+        var product = await productService.GetProductAsync(id);
 
         if (product == null)
         {
-            return NotFound();
+            return NotFound(); // 404
         }
 
         var productDto = mapper.Map<ProductDto>(product);

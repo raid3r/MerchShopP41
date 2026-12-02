@@ -13,6 +13,22 @@ class TestSystemClock : ISystemClock
     public DateTime GetCurrentDateTime => _fixedDateTime;
 }
 
+
+public class TestsForSystemClock
+{
+    [Fact]
+    public void GetCurrentDateTime_ReturnsCurrentDateTime()
+    {
+        var clock = new SystemClock();
+        var realTime = DateTime.Now;
+        var currentDateTime = clock.GetCurrentDateTime;
+
+        Assert.True((currentDateTime - realTime).TotalSeconds < 1);
+
+    }
+}
+
+
 public class GreetingServiceUnitTest
 {
     [Fact]
@@ -39,6 +55,11 @@ public class GreetingServiceUnitTest
         }
     }
 
+    /*
+     *  GreettigService                    - OK
+     *       ISystemClock SystemClock      - OK
+     * 
+     */
 
 
     [Fact]
