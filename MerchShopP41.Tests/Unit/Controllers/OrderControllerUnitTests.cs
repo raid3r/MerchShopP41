@@ -14,6 +14,13 @@ namespace MerchShopP41.Tests.Unit.Controllers;
 
 public class OrderControllerUnitTests
 {
+    /*
+     * 1 рівень OrdersController - тестуємо
+     * 2 рівень  IOrderService      +      IMapper +    IValidator<AddOrderItemDto> + IValidator<SubOrderItemDto> - мокуються
+     * 3 рівень         IRepository<Order> - не мокуються, бо не використовуються безпосередньо в контролері
+     * 4 рівень         DbContext - не мокуються, бо не використовуються безпосередньо в контролері  
+     *  
+     */
 
     [Fact]
     public async Task GetProduct_ReturnsNotFound_WhenProductDoesNotExist()
