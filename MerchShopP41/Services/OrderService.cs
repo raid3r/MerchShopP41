@@ -7,6 +7,14 @@ namespace MerchShopP41.Services;
 
 public class OrderService(MerchApiDb dbContext) : IOrderService
 {
+    public async Task<Order> CreateOrderAsync()
+    {
+        var order = new Order();
+        dbContext.Orders.Add(order);
+        await dbContext.SaveChangesAsync();
+        return order;
+    }
+
     public async Task<Order?> GetOrderByIdAsync(int id)
     {
         return await dbContext.Orders

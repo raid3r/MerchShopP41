@@ -49,58 +49,94 @@ public class OrderControllerUnitTests
         var result = await controller.AddOrderItem(1, addOrderItemDto);
 
         Assert.IsType<NoContentResult>(result);
-
-
-        //var productServiceMock = new Mock<IProductService>();
-        //productServiceMock.Setup(service => service.GetProductAsync(It.IsAny<int>()))
-        //    .ReturnsAsync((Product?)null);
-
-        //var mapperMock = new Mock<IMapper>();
-
-
-        //var controller = new ProductsController(
-        //    productService: productServiceMock.Object,
-        //    mapper: mapperMock.Object
-        //    ); 
-
-
-        //var result = await controller.GetProduct(999); // Використовуємо неіснуючий ID
-
-        //Assert.IsType<NotFoundResult>(result.Result); //404 Not Found
-
     }
+
+    [Fact]
+    public async Task CreateOrder_AnswerOk()
+    {
+        var orderServiceMock = new Mock<IOrderService>();
+        orderServiceMock.Setup(service => service.CreateOrderAsync())
+            .ReturnsAsync(new Order { Id = 1 });
+
+        var controller = new OrdersController(
+            orderService: orderServiceMock.Object,
+            mapper: Mock.Of<IMapper>(),
+            addOrderItemValidator: Mock.Of<FluentValidation.IValidator<AddOrderItemDto>>(),
+            subOrderItemValidator: Mock.Of<FluentValidation.IValidator<SubOrderItemDto>>()
+        );
+
+        var result = await controller.CreateOrder();
+
+        var createdAtActionResult = Assert.IsType<CreatedAtActionResult>(result.Result);
+
+        //  Location: api/Orders/1
+
+        Assert.Equal(nameof(OrdersController.GetOrder), createdAtActionResult.ActionName); // 201
+        Assert.Equal(1, createdAtActionResult.RouteValues["id"]);
+        Assert.Equal(1, createdAtActionResult.Value);   
+    }
+
+    [Fact]
+    public async Task GetOrder_ReturnsNotFound_WhenOrderDoesNotExist()
+    {
+        var orderServiceMock = new Mock<IOrderService>();
+        orderServiceMock.Setup(service => service.GetOrderByIdAsync(It.Is<int>(id => id == 1)))
+            .ReturnsAsync((Order?)null);
+
+        var controller = new OrdersController(
+            orderService: orderServiceMock.Object,
+            mapper: Mock.Of<IMapper>(),
+            addOrderItemValidator: Mock.Of<FluentValidation.IValidator<AddOrderItemDto>>(),
+            subOrderItemValidator: Mock.Of<FluentValidation.IValidator<SubOrderItemDto>>()
+        );
+        var result = await controller.GetOrder(1);
+        Assert.IsType<NotFoundResult>(result.Result);
+    }
+
+
+
+    [Fact]
+    public async Task GetOrder_ReturnsOk_WhenOrderExists()
+    {
+        var orderServiceMock = new Mock<IOrderService>();
+        var order = new Order { Id = 1 };
+        // декілька налаштувань моків для різних методів сервісу
+        orderServiceMock.Setup(service => service.GetOrderByIdAsync(1))
+            .ReturnsAsync(order);
+        orderServiceMock.Setup(service => service.CreateOrderAsync())
+            .ReturnsAsync(order);
+
+
+        var mapperMock = new Mock<IMapper>();
+        mapperMock.Setup(m => m.Map<OrderDto>(order))
+            .Returns(new OrderDto { Id = 1 });
+
+        var controller = new OrdersController(
+            orderService: orderServiceMock.Object,
+            mapper: mapperMock.Object,
+            addOrderItemValidator: Mock.Of<FluentValidation.IValidator<AddOrderItemDto>>(),
+            subOrderItemValidator: Mock.Of<FluentValidation.IValidator<SubOrderItemDto>>()
+        );
+        var result = await controller.GetOrder(1);
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+        var returnedOrderDto = Assert.IsType<OrderDto>(okResult.Value);
+        Assert.Equal(1, returnedOrderDto.Id);
+    }
+
 }
 
 /*
- [HttpPost("{id:int}/items/add")]
-    public async Task<IActionResult> AddOrderItem(int id, [FromBody] AddOrderItemDto addOrderItemDto)
+
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<OrderDto>> GetOrder(int id)
     {
-        var validationResult = await addOrderItemValidator.ValidateAsync(addOrderItemDto);
-        if (!validationResult.IsValid)
+        var order = await orderService.GetOrderByIdAsync(id);
+        if (order == null)
         {
-            return BadRequest(validationResult.Errors); // 400 Bad Request
+            return NotFound(); // 404 Not Found
         }
-
-        try
-        {
-            await orderService.AddOrderItem(id, addOrderItemDto.ProductId, addOrderItemDto.Quantity);
-            return NoContent(); // 204 No Content
-
-        } catch (ArgumentNullException ex)
-        {
-            validationResult.Errors.Add(new FluentValidation.Results.ValidationFailure("OrderId", ex.Message));
-            return NotFound(validationResult.Errors); // 404 Not Found
-        }
-        catch (InvalidOperationException ex)
-        {
-            validationResult.Errors.Add(new FluentValidation.Results.ValidationFailure("OrderStatus", ex.Message));
-            return Conflict(validationResult.Errors); // 409 Conflict
-        }
-        catch (Exception ex)
-        {
-            validationResult.Errors.Add(new FluentValidation.Results.ValidationFailure("ServerError", ex.Message));
-            return StatusCode(500, validationResult.Errors); // 500 Internal Server Error
-        }
+        return Ok(mapper.Map<OrderDto>(order)); // 200 OK with OrderDto
     }
  * 
  */

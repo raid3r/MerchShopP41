@@ -17,26 +17,23 @@ public class OrdersController(
     ) : ControllerBase
 {
 
-    //[HttpPost]
-    //public async Task<ActionResult<int>> CreateOrder()
-    //{
-    //    var order = new Order();
-    //    dbContext.Orders.Add(order);
-    //    await dbContext.SaveChangesAsync();
-    //    return CreatedAtAction(nameof(GetOrder), new { id = order.Id }, order.Id);
-    //}
+    [HttpPost]
+    public async Task<ActionResult<int>> CreateOrder()
+    {
+        var order = await orderService.CreateOrderAsync();
+        return CreatedAtAction(nameof(GetOrder), new { id = order.Id }, order.Id);
+    }
 
-    //[HttpGet("{id:int}")]
-    //public async Task<ActionResult<OrderDto>> GetOrder(int id)
-    //{
-    //    var order = await GetOrderByIdAsync(id);
-
-    //    if (order == null)
-    //    {
-    //        return NotFound();
-    //    }
-    //    return Ok(mapper.Map<OrderDto>(order));
-    //}
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<OrderDto>> GetOrder(int id)
+    {
+        var order = await orderService.GetOrderByIdAsync(id);
+        if (order == null)
+        {
+            return NotFound(); // 404 Not Found
+        }
+        return Ok(mapper.Map<OrderDto>(order)); // 200 OK with OrderDto
+    }
 
     //private async Task<Order> GetOrderByIdAsync(int id)
     //{

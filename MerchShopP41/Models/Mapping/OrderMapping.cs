@@ -8,6 +8,7 @@ public class OrderMapping: Profile
     public OrderMapping()
     {
         CreateMap<Order, OrderDto>()
+            .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
             .ForMember(dest => dest.Items, opt => opt.MapFrom(src => src.Items));
 
 
