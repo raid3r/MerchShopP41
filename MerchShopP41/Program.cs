@@ -3,6 +3,9 @@ using MerchShopP41.Models;
 using MerchShopP41.Services;    
 using FluentValidation;
 
+
+// builder -> services -> своя фабрика  -> app -> middleware -> endpoints -> своя фабрика -> run
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Додати сервіс для роботи з базою даних
@@ -109,6 +112,9 @@ POST /api/orders/{id}/checkout — статус стає Placed, записує�
 Після оформлення будь-яке додавання чи видалення повертає 409 Conflict із зрозумілим повідомленням
 
 Додати можливість не тільки додавати кількість а й зменшувати
+
+
+
 
 
 */
