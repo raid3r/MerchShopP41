@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MerchShopP41.Models;
-using MerchShopP41.Services;    
+using MerchShopP41.Services;
+using Microsoft.AspNetCore.Identity;
 using FluentValidation;
 
 
@@ -11,6 +12,35 @@ var builder = WebApplication.CreateBuilder(args);
 // Додати сервіс для роботи з базою даних
 builder.Services.AddDbContext<MerchApiDb>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services
+    .AddIdentityCore<AppUser>(options =>
+    {
+        // Налаштування вимог до пароля
+        options.Password.RequireDigit = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequiredLength = 4;
+        options.Password.RequiredUniqueChars = 0;
+
+        options.User.RequireUniqueEmail = true; // Вимога унікальної електронної пошти
+
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5); // Час блокування після невдалих спроб входу
+        options.Lockout.MaxFailedAccessAttempts = 5; // Максимальна кількість невдалих спроб входу
+
+        options.SignIn.RequireConfirmedEmail = false; // Вимога підтвердження електронної пошти при вході
+        options.SignIn.RequireConfirmedPhoneNumber = false; // Вимога підтвердження номера телефону при вході
+
+    })
+    .AddRoles<IdentityRole>() // Додати підтримку ролей
+    .AddEntityFrameworkStores<MerchApiDb>() // Використовувати базу даних для зберігання користувачів та ролей
+    .AddSignInManager(); // Додати менеджер входу
+
+builder.Services
+    .AddAuthentication(IdentityConstants.BearerScheme)
+    .AddBearerToken(IdentityConstants.BearerScheme);
+
 
 // Сервіс дял роботи з контролерами
 builder.Services.AddControllers();
@@ -27,6 +57,9 @@ builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 
 var app = builder.Build();
+
+app.UseAuthentication(); // Додати аутентифікацію
+app.UseAuthorization(); // Додати авторизацію
 
 // Додати контролери (роутинг)
 app.MapControllers();
@@ -115,6 +148,28 @@ POST /api/orders/{id}/checkout — статус стає Placed, записує�
 
 
 
+Створити тести для контролерів ProductsController та OrdersController, 
+використовуючи InMemory базу даних.
 
+
+
+
+ASP.NET Identity
+
+ - тіло запита 
+    {"key": "XXXXX"}
+ - строка запиту 
+    ?key="XXXXX"
+ - по кукісам
+       Cookie: .AspNetCore.Identity.Application=XXXXX
+ - по токену 
+       Authorization: Bearer XXXXX
+ - по токену (JWT)
+       Authorization: Bearer XXXXX
+ 
+- зовнішній провайдер (Google, Facebook, GitHub)
+
++ рольовий доступ (адмін, користувач)
++ 2-факторна аутентифікація (SMS, Google Authenticator)
 
 */

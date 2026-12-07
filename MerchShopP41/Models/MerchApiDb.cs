@@ -1,8 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 
 namespace MerchShopP41.Models;
 
-public class MerchApiDb: DbContext
+public class MerchApiDb: IdentityDbContext<AppUser>
 {
     public MerchApiDb(DbContextOptions<MerchApiDb> options) : base(options)
     {

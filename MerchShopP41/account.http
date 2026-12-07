@@ -1,0 +1,34 @@
+@host = https://localhost:7263
+
+
+###POST /api/account/register — реєстрація користувача
+POST {{host}}/api/account/register
+Content-Type: application/json
+
+{
+    "email": "test1@example.com",
+    "password": "1111",
+    "displayName": "Test User 1"
+}
+
+
+
+###POST /api/account/login — вхід користувача
+# @name login
+POST {{host}}/api/account/login
+Content-Type: application/json
+
+{
+    "email": "test1@example.com",
+    "password": "1111"
+}
+
+
+### 
+GET {{host}}/api/account/profile
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+
+### refresh
+POST {{host}}/api/account/refresh
+Authorization: Bearer {{login.response.body.$.accessToken}}
