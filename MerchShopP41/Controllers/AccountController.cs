@@ -32,7 +32,8 @@ public class AccountController(
         {
             return BadRequest(result.Errors);
         }
-        
+        await userManager.AddToRoleAsync(user, UserRoles.User);
+
         return Ok(new { Message = "User registered successfully" });
     }
 
@@ -70,26 +71,30 @@ public class AccountController(
         {
             return NotFound();
         }
+        var userRoles = await userManager.GetRolesAsync(user);
         var profileDto = new ProfileDto
         {
             Id = user.Id,
             Email = user.Email,
-            DisplayName = user.DisplayName
+            DisplayName = user.DisplayName,
+            Roles = userRoles.ToList()
         };
         return Ok(profileDto);
     }
 
 
-    [Authorize]
-    [HttpPost("refresh")]
-    public async Task<IActionResult> RefreshToken()
+
+    [Authorize(Policy = "BackDoorPolicy")]
+    [HttpPost("add-admin-role/{userId:guid}")]
+    public async Task<IActionResult> AddAdminRole(string userId)
     {
-        signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
-        var user = await userManager.GetUserAsync(User);
-        await signInManager.RefreshSignInAsync(user);
-
-        return new EmptyResult(); // Повертаємо порожній результат, оскільки токен вже буде записано у відповідь
-
+        var user = await userManager.FindByIdAsync(userId);
+        if (user == null)
+        {
+            return NotFound();
+        }
+        await userManager.AddToRoleAsync(user, UserRoles.Admin);
+        return Ok(new { Message = "Admin role added successfully" });
     }
 
 }

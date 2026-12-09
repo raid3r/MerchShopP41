@@ -6,9 +6,9 @@ POST {{host}}/api/account/register
 Content-Type: application/json
 
 {
-    "email": "test1@example.com",
+    "email": "test2@example.com",
     "password": "1111",
-    "displayName": "Test User 1"
+    "displayName": "Test User 2"
 }
 
 
@@ -29,3 +29,17 @@ GET {{host}}/api/account/profile
 Authorization: Bearer {{login.response.body.$.token}}
 
 
+###
+@user1id=fbf24211-63fb-4d81-9363-1bfe747b8c1a
+@backdoorKey=EswaoGY+1VLojxAEdu6+WDCjo9PLShmju6XH4ecLmFRsnOrvBqulFYinoYP97oCi
+POST {{host}}/api/account/add-admin-role/{{user1id}}
+X-BackDoor: {{backdoorKey}}
+
+
+###
+POST {{host}}/api/orders
+Authorization: Bearer {{login.response.body.$.token}}
+
+###
+GET {{host}}/api/orders/3
+Authorization: Bearer {{login.response.body.$.token}}

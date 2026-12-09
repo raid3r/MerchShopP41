@@ -11,7 +11,7 @@ namespace MerchShopP41.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Roles = $"{UserRoles.User}")]
 public class OrdersController(
     IOrderService orderService,
     IMapper mapper,

@@ -58,12 +58,41 @@ builder.Services
 
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-            
+
             IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtKey))
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("BackDoorPolicy", policy =>
+    {
+        policy.RequireAssertion(context =>
+        {
+            var httpContext = context.Resource as Microsoft.AspNetCore.Http.HttpContext;
+
+
+            if (httpContext == null)
+            {
+                return false;
+            }
+
+            var backDoorHeader = httpContext.Request.Headers["X-BackDoor"].FirstOrDefault();
+            var backDoorKey = builder.Configuration["BackDoor:Key"];
+
+            if (backDoorHeader == backDoorKey)
+            {
+                return true;
+            }
+
+            return false;
+        });
+    });
+
+
+
+});
+
 
 
 // Сервіс дял роботи з контролерами
@@ -89,6 +118,28 @@ app.UseAuthorization(); // Додати авторизацію
 app.MapControllers();
 app.UseDefaultFiles(); // Дозволяє обслуговувати index.html за замовчуванням
 app.UseStaticFiles(); // Дозволяє обслуговувати статичні файли з wwwroot
+
+
+// Створення ролей Admin та User, якщо вони ще не існують (при запуску програми)
+using (var scope = app.Services.CreateScope())
+{
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+
+    var roles = new[] {
+        UserRoles.Admin,
+        UserRoles.User,
+    };
+
+    foreach (var role in roles)
+    {
+        var roleExists = await roleManager.RoleExistsAsync(role);
+        if (!roleExists)
+        {
+            await roleManager.CreateAsync(new IdentityRole(role));
+        }
+    }
+}
+
 
 
 app.Run();
