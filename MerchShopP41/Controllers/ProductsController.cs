@@ -43,4 +43,17 @@ public class ProductsController(IMapper mapper,IProductService productService): 
  * Розробити тест для метода контроллера  ProductsController GetProducts
  * 
  * Розробити тести для усіх методів OrdersController
+ * 
+ * 
+ * ---
+ * 
+ 
+Додати авторизацію через ASP.NET Identity + Microsoft.AspNetCore.Identity.EntityFrameworkCore
+
+Стоврити контроллер з методами для реєстрації та входу
+
+Зробити контролле для роботи с замовленнями лише для авторизованих корсувачів
+Продемонструвати роботу
+
+ * 
  */ 

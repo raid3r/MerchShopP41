@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MerchShopP41.Models;
 using MerchShopP41.Models.DTO;
 using Microsoft.AspNetCore.Authorization;
+using MerchShopP41.Services;
 
 namespace MerchShopP41.Controllers;
 
@@ -10,7 +11,8 @@ namespace MerchShopP41.Controllers;
 [Route("api/[controller]")]
 public class AccountController(
     UserManager<AppUser> userManager,
-    SignInManager<AppUser> signInManager
+    SignInManager<AppUser> signInManager,
+    TokenService tokenService
     ) : ControllerBase
 {
     // register, login, get profile
@@ -38,20 +40,22 @@ public class AccountController(
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginDto loginDto)
     {
-        signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
-
         var user = await userManager.FindByEmailAsync(loginDto.Email);
         if (user == null)
         {
             return Unauthorized();
         }
-        var result = await signInManager.PasswordSignInAsync(user, loginDto.Password, false, false);
-        if (!result.Succeeded)
+
+        var check = await signInManager.CheckPasswordSignInAsync(user, loginDto.Password, false);
+        if (!check.Succeeded)
         {
             return Unauthorized();
         }
-
-        return new EmptyResult(); // Повертаємо порожній результат, оскільки токен вже буде записано у відповідь
+                
+        return Ok(new TokenDto
+        {
+            Token = await tokenService.GenerateTokenAsync(user)
+        });
     }
 
 

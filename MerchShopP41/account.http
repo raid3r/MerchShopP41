@@ -26,9 +26,6 @@ Content-Type: application/json
 
 ### 
 GET {{host}}/api/account/profile
-Authorization: Bearer {{login.response.body.$.accessToken}}
+Authorization: Bearer {{login.response.body.$.token}}
 
 
-### refresh
-POST {{host}}/api/account/refresh
-Authorization: Bearer {{login.response.body.$.accessToken}}

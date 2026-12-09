@@ -3,6 +3,8 @@ using MerchShopP41.Models;
 using MerchShopP41.Services;
 using Microsoft.AspNetCore.Identity;
 using FluentValidation;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 
 // builder -> services -> своя фабрика  -> app -> middleware -> endpoints -> своя фабрика -> run
@@ -12,6 +14,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Додати сервіс для роботи з базою даних
 builder.Services.AddDbContext<MerchApiDb>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<TokenService>();
 
 builder.Services
     .AddIdentityCore<AppUser>(options =>
@@ -37,9 +41,29 @@ builder.Services
     .AddEntityFrameworkStores<MerchApiDb>() // Використовувати базу даних для зберігання користувачів та ролей
     .AddSignInManager(); // Додати менеджер входу
 
+var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key is not configured.");
+
+
 builder.Services
-    .AddAuthentication(IdentityConstants.BearerScheme)
-    .AddBearerToken(IdentityConstants.BearerScheme);
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            
+            IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+builder.Services.AddAuthorization();
 
 
 // Сервіс дял роботи з контролерами
@@ -171,5 +195,38 @@ ASP.NET Identity
 
 + рольовий доступ (адмін, користувач)
 + 2-факторна аутентифікація (SMS, Google Authenticator)
+
+JWT - Json Web Token — це стандарт відкритого формату (RFC 7519) для передачі даних між сторонами у вигляді JSON-об'єкта. 
+Цей об'єкт може бути підписаний цифровим підписом (наприклад, за допомогою HMAC або RSA) для забезпечення цілісності та автентичності даних.
+
+pwsh -c "[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))"
+
+dotnet user-secrets init --project MerchShopP41
+dotnet user-secrets set "Jwt:Key" "вставити згенерований ключ сюди" --project MerchShopP41
+
+
+
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJmYmYyNDIxMS02M2ZiLTRkODEtOTM2My0xYmZlNzQ3YjhjMWEiLCJlbWFpbCI6InRlc3QxQGV4YW1wbGUuY29tIiwiZGlzcGxheV9uYW1lIjoiVGVzdCBVc2VyIDEiLCJqdGkiOiI3NjNjYTZjNi0yY2E1LTQ5NWEtYTMxOS02MDYxN2YzNDZhMjgiLCJuYmYiOjE3OTY4Mzc1MTIsImV4cCI6MTc5Njg0MTExMiwiaWF0IjoxNzk2ODM3NTEyLCJpc3MiOiJNZXJjaFNob3BQNDEiLCJhdWQiOiJtZXJjaHNob3BwNDEuY29tIn0.0m5s4nYbefEteoCbg6lpX7WsP4pVRSnHq50qBEL46Z0
+
+
+ HMACSHA256(
+   base64UrlEncode(header) + "." +
+   base64UrlEncode(payload),
+   secret)
+
+
+
+header
+{
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+{"alg":"HS256","typ":"JWT"}
+.
+payload
+{
+eyJzdWIiOiJmYmYyNDIxMS02M2ZiLTRkODEtOTM2My0xYmZlNzQ3YjhjMWEiLCJlbWFpbCI6InRlc3QxQGV4YW1wbGUuY29tIiwiZGlzcGxheV9uYW1lIjoiVGVzdCBVc2VyIDEiLCJqdGkiOiI3NjNjYTZjNi0yY2E1LTQ5NWEtYTMxOS02MDYxN2YzNDZhMjgiLCJuYmYiOjE3OTY4Mzc1MTIsImV4cCI6MTc5Njg0MTExMiwiaWF0IjoxNzk2ODM3NTEyLCJpc3MiOiJNZXJjaFNob3BQNDEiLCJhdWQiOiJtZXJjaHNob3BwNDEuY29tIn0
+.
+signature
+0m5s4nYbefEteoCbg6lpX7WsP4pVRSnHq50qBEL46Z0
+
 
 */
