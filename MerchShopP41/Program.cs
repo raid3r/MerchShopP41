@@ -6,6 +6,7 @@ using FluentValidation;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using MerchShopP41.Models.Options;
+using Microsoft.Extensions.Options;
 
 
 // builder -> services -> своя фабрика  -> app -> middleware -> endpoints -> своя фабрика -> run
@@ -13,10 +14,17 @@ using MerchShopP41.Models.Options;
 var builder = WebApplication.CreateBuilder(args);
 
 /*
- 
+ Створити TokenOptions
+заповлючати його з конфігурації
+використовувати IOptions<TokenOptions> в TokenService
 
   
  */
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection("Jwt"))
+    .ValidateDataAnnotations() // Перевірка наявності обов'язкових полів та правильності форматів
+    .ValidateOnStart(); // Перевірка конфігурації під час запуску програми
+
 
 builder.Services.AddOptions<ShopInfoOptions>()
     .Bind(builder.Configuration.GetSection("ShopInfo")) // Прив'язка конфігурації до класу ShopInfoOptions
@@ -61,22 +69,43 @@ var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationExcep
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((bearer, opt) =>
     {
-        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+        var jwt = opt.Value;
+        bearer.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-
+            ValidIssuer = jwt.Issuer,
             ValidateAudience = true,
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-
+            ValidAudience = jwt.Audience,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-
             IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtKey))
         };
+
     });
+
+    //.AddJwtBearer(options =>
+    //{
+
+
+//    options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+//    {
+//        ValidateIssuer = true,
+//        ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+//        ValidateAudience = true,
+//        ValidAudience = builder.Configuration["Jwt:Audience"],
+
+//        ValidateLifetime = true,
+//        ValidateIssuerSigningKey = true,
+
+//        IssuerSigningKey = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtKey))
+//    };
+//});
 
 builder.Services.AddAuthorization(options =>
 {

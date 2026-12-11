@@ -1,14 +1,17 @@
 ﻿using MerchShopP41.Models;
+using MerchShopP41.Models.Options;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace MerchShopP41.Services;
 
 public class TokenService(
-    IConfiguration configuration, 
+    IOptions<JwtOptions> options, 
     UserManager<AppUser> userManager
     )
 {
@@ -34,8 +37,10 @@ public class TokenService(
             claims.Add(new Claim("role", role)); // Додаємо роль користувача до claims
         }
 
-        var key = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(configuration["Jwt:Key"]!));
-        var expiresAt = DateTime.UtcNow.AddMinutes(configuration.GetValue<int>("Jwt:ExpiresInMinutes"));
+        var jwtOptions = options.Value;
+
+        var key = new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtOptions.Key));
+        var expiresAt = DateTime.UtcNow.AddMinutes(jwtOptions.ExpiresInMinutes);
 
 
         var tokenDescriptor = new SecurityTokenDescriptor
@@ -43,8 +48,8 @@ public class TokenService(
             Subject = new ClaimsIdentity(claims),
             Expires = expiresAt,
             SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature),
-            Issuer = configuration["Jwt:Issuer"],
-            Audience = configuration["Jwt:Audience"]
+            Issuer = jwtOptions.Issuer,
+            Audience = jwtOptions.Audience
         };
 
         var tokenHandler = new JwtSecurityTokenHandler();
