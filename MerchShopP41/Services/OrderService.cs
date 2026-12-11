@@ -5,11 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MerchShopP41.Services;
 
-public class OrderService(MerchApiDb dbContext) : IOrderService
+public class OrderService(MerchApiDb dbContext, ICurrentUserService currentUserService) : IOrderService
 {
     public async Task<Order> CreateOrderAsync()
     {
         var order = new Order();
+        order.UserId = currentUserService.GetCurrentUserId() ?? throw new InvalidOperationException("No authenticated user found.");
         dbContext.Orders.Add(order);
         await dbContext.SaveChangesAsync();
         return order;
@@ -17,9 +18,11 @@ public class OrderService(MerchApiDb dbContext) : IOrderService
 
     public async Task<Order?> GetOrderByIdAsync(int id)
     {
+        var currentUserId = currentUserService.GetCurrentUserId() ?? throw new InvalidOperationException("No authenticated user found.");
         return await dbContext.Orders
             .Include(o => o.Items)
             .ThenInclude(oi => oi.Product)
+            .Where(o => o.UserId == currentUserId) // Ensure the order belongs to the current user
             .FirstOrDefaultAsync(o => o.Id == id);
     }
 

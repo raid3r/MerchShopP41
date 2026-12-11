@@ -5,17 +5,32 @@ using Microsoft.AspNetCore.Identity;
 using FluentValidation;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using MerchShopP41.Models.Options;
 
 
 // builder -> services -> своя фабрика  -> app -> middleware -> endpoints -> своя фабрика -> run
 
 var builder = WebApplication.CreateBuilder(args);
 
+/*
+ 
+
+  
+ */
+
+builder.Services.AddOptions<ShopInfoOptions>()
+    .Bind(builder.Configuration.GetSection("ShopInfo")) // Прив'язка конфігурації до класу ShopInfoOptions
+    .ValidateDataAnnotations() // Перевірка наявності обов'язкових полів та правильності форматів
+    .ValidateOnStart(); // Перевірка конфігурації під час запуску програми
+
 // Додати сервіс для роботи з базою даних
 builder.Services.AddDbContext<MerchApiDb>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddHttpContextAccessor(); // Додати доступ до HttpContext
+
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services
     .AddIdentityCore<AppUser>(options =>
